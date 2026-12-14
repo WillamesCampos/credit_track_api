@@ -9,69 +9,67 @@ from apps.payments.serializers import PaymentSerializer
 @extend_schema_view(
     list=extend_schema(
         tags=["Payments"],
-        summary="Listar pagamentos",
+        summary="List payments",
         description=(
-            "Retorna uma lista paginada de pagamentos dos empréstimos "
-            "do usuário autenticado. Suporta filtros por empréstimo, "
-            "data e valor. Exemplos de filtros: "
+            "Returns a paginated list of payments on the authenticated "
+            "user's loans. Supports filters by loan, date and amount. "
+            "Filter examples: "
             "`?loan=<uuid>&payment_date__gte=2024-01-01&payment_value__gte=100`"
         ),
     ),
     create=extend_schema(
         tags=["Payments"],
-        summary="Criar pagamento",
+        summary="Create payment",
         description="""
-        Registra um novo pagamento para um empréstimo.
+        Records a new payment for a loan.
 
-        **Campos obrigatórios:**
-        - `loan`: UUID do empréstimo (deve pertencer ao usuário
-          autenticado)
-        - `payment_date`: Data do pagamento (deve ser >= data de
-          solicitação do empréstimo e não pode ser futura)
-        - `payment_value`: Valor do pagamento (deve ser > 0 e <=
-          saldo devedor atual)
+        **Required fields:**
+        - `loan`: loan UUID (must belong to the authenticated user)
+        - `payment_date`: payment date (must be >= the loan request date
+          and cannot be in the future)
+        - `payment_value`: payment amount (must be > 0 and <= the current
+          outstanding balance)
 
-        **Validações:**
-        - O empréstimo deve pertencer ao usuário autenticado
-        - A data do pagamento não pode ser anterior à data de
-          solicitação do empréstimo
-        - A data do pagamento não pode ser futura
-        - O valor do pagamento não pode exceder o saldo devedor atual
+        **Validations:**
+        - The loan must belong to the authenticated user
+        - The payment date cannot be earlier than the loan request date
+        - The payment date cannot be in the future
+        - The payment amount cannot exceed the current outstanding balance
         """,
     ),
     retrieve=extend_schema(
         tags=["Payments"],
-        summary="Detalhar pagamento",
-        description="Retorna os detalhes completos de um pagamento.",
+        summary="Retrieve payment",
+        description="Returns the full details of a payment.",
     ),
     update=extend_schema(
         tags=["Payments"],
-        summary="Atualizar pagamento completo",
+        summary="Update payment",
         description="""
-        Atualiza todos os campos de um pagamento.
+        Updates every field of a payment.
 
-        **Validações:**
-        - Todas as validações de criação se aplicam
-        - O empréstimo associado deve pertencer ao usuário autenticado
+        **Validations:**
+        - All creation validations apply
+        - The related loan must belong to the authenticated user
         """,
     ),
     partial_update=extend_schema(
         tags=["Payments"],
-        summary="Atualizar pagamento parcialmente",
+        summary="Partially update payment",
         description="""
-        Atualiza campos específicos de um pagamento.
+        Updates specific fields of a payment.
 
-        **Validações:**
-        - Todas as validações de criação se aplicam
-        - O empréstimo associado deve pertencer ao usuário autenticado
+        **Validations:**
+        - All creation validations apply
+        - The related loan must belong to the authenticated user
         """,
     ),
     destroy=extend_schema(
         tags=["Payments"],
-        summary="Excluir pagamento",
+        summary="Delete payment",
         description=(
-            "Exclui um pagamento. Apenas pagamentos de empréstimos "
-            "próprios podem ser excluídos."
+            "Deletes a payment. Only payments on the user's own loans can "
+            "be deleted."
         ),
     ),
 )

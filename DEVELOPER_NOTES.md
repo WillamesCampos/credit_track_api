@@ -1,232 +1,249 @@
 # Developer Notes
 
-Aqui estão alguns pontos levantados na arquitetura do projeto e construção da API, que pontos foram considerados em relação a outros, para dar melhor contexto em como pensei na construção do projeto.
+Points raised while designing the architecture and building the API, and the
+trade-offs considered, to give context on how the project was put together.
 
-## Por que não usar diretamente o django.contrib.auth.User?
+## Why not use `django.contrib.auth.User` directly?
 
-Eu fiz a escolha de get_user_model() porque vai buscar o model definido para User diretamente do settings do django. Com isso, se futuramente ou ainda, optar por um model de User customizado, a aplicação vai detectar, pois é necessário passar a informação no settings.
+I chose `get_user_model()` because it resolves the user model configured in
+Django's settings. If a custom user model is adopted later, the application
+picks it up automatically, since it has to be declared in the settings.
 
-## Por que optar por annotations e não por armazenar o valor restante do empréstimo?
-Para o cenário do case, usar annotations vai fazer com que eu gere uma query que já traz o resultado, sem riscos de inconsistência (porque o cálculo é feito na hora). Armazenar acarreta no risco de verificar se a quantia está correta e é mais adequado para quantidades muito maiores de pagamentos, pois a query perderia performance.
+## Why annotations instead of storing the remaining loan balance?
 
-## PaymentAggregatorService: Uso de aggregate() vs cache do prefetch
+For this case, annotations produce a query that already returns the result,
+with no risk of inconsistency (the calculation happens at read time). Storing
+the value brings the risk of it drifting out of sync; it only pays off with a
+much larger volume of payments, where the query would lose performance.
 
-O `PaymentAggregatorService` utiliza `aggregate()` para calcular o total pago, mesmo quando há `prefetch_related("payments")` no ViewSet.
+## PaymentAggregatorService: `aggregate()` vs. the prefetch cache
 
-**Decisão de design:**
-- O `LoanSerializer` (que usa este serviço) é utilizado apenas em `retrieve`, `create` e `update` (nunca em `list`)
-- Como sempre trabalhamos com 1 objeto por vez, não há problema de N+1 queries
-- A query `aggregate()` é simples e eficiente para este cenário
-- Manter o código mais simples e direto, sem lógica condicional de cache
+`PaymentAggregatorService` uses `aggregate()` to compute the total paid, even
+when the ViewSet has `prefetch_related("payments")`.
 
-**Otimização futura (se necessário):**
-Se no futuro houver necessidade de otimizar ainda mais, é possível verificar se os payments estão em cache (`loan._prefetched_objects_cache`) e somar em Python, evitando a query `aggregate()`. Porém, para o escopo atual do projeto, essa otimização não é necessária.
+**Design decision:**
+- `LoanSerializer` (which uses this service) only runs on `retrieve`, `create` and `update`, never on `list`
+- Since there is always one object at a time, there is no N+1 problem
+- An `aggregate()` query is simple and efficient here
+- The code stays simpler, without conditional cache logic
 
-## Race Condition na Validação de Pagamentos
+**Future optimization (if needed):**
+Check whether the payments are already cached (`loan._prefetched_objects_cache`)
+and sum them in Python, skipping the `aggregate()` query. Not needed at the
+current scope.
 
-O `PaymentValidatorService` valida se o valor do pagamento não excede o saldo devedor calculando o saldo no momento da validação. Isso pode causar uma race condition em cenários de alta concorrência.
+## Race condition in payment validation
 
-**O problema:**
-Quando duas requisições simultâneas tentam criar pagamentos para o mesmo empréstimo:
-1. Ambas leem o mesmo saldo devedor (ex: R$ 10.250)
-2. Ambas passam na validação (ex: R$ 6.000 <= R$ 10.250)
-3. Ambas são salvas
-4. Resultado: overpayment (total pago = R$ 12.000, excedendo o saldo)
+`PaymentValidatorService` checks that a payment does not exceed the outstanding
+balance by computing the balance at validation time. Under high concurrency,
+this can race.
 
-**Decisão de design:**
-Para o escopo deste projeto (case técnico), foi decidido não implementar locks ou validações adicionais no banco de dados, mantendo a solução mais simples. Em um ambiente de produção com alta concorrência, seria necessário implementar uma das seguintes soluções:
+**The problem:**
+When two simultaneous requests create payments for the same loan:
+1. Both read the same outstanding balance (e.g. R$ 10,250)
+2. Both pass validation (e.g. R$ 6,000 <= R$ 10,250)
+3. Both are saved
+4. Result: an overpayment (total paid = R$ 12,000, above the balance)
 
-1. **Lock pessimista**: Usar `select_for_update()` para bloquear a linha do loan durante a validação e criação do pagamento
-2. **Validação no banco**: Adicionar constraints ou triggers no banco de dados
-3. **Validação otimista**: Implementar retry logic com tratamento de erros de constraint
+**Design decision:**
+For this project's scope (a technical case), no locks or extra database checks
+were added, to keep the solution simple. A high-concurrency production setup
+would need one of:
 
-**Impacto:**
-- Em cenários normais (baixa concorrência), o problema é raro
-- Em alta concorrência, pode permitir overpayment
-- Para produção, recomenda-se implementar lock pessimista
+1. **Pessimistic locking:** `select_for_update()` to lock the loan row while validating and creating the payment
+2. **Database validation:** constraints or triggers
+3. **Optimistic validation:** retry logic that handles constraint errors
 
-## Proteção de Campos Críticos do Loan Após Pagamentos
+**Impact:**
+- Rare under normal (low) concurrency
+- Can allow overpayment under high concurrency
+- For production, pessimistic locking is recommended
 
-O `LoanSerializer` implementa uma proteção dinâmica que torna campos críticos `read_only` quando o empréstimo já possui pagamentos associados.
+## Locking critical loan fields once payments exist
 
-**O problema:**
-Alterar campos críticos de um empréstimo após pagamentos terem sido criados pode causar inconsistências nos cálculos financeiros:
+`LoanSerializer` dynamically makes critical fields `read_only` when the loan
+already has payments.
 
-1. **`amount`**: Alterar o valor do empréstimo quebra o cálculo de saldo devedor, pois os pagamentos foram feitos com base no valor original
-2. **`interest_rate`**: Alterar a taxa de juros quebra o cálculo de juros compostos, pois os pagamentos foram validados com base na taxa original
-3. **`owner`**: Alterar o dono do empréstimo quebra o isolamento de dados e pode permitir acesso não autorizado
-4. **`bank`**: Embora seja informativo, manter consistência dos dados é importante para auditoria
+**The problem:**
+Changing critical fields after payments exist makes the financial calculations
+inconsistent:
 
-**Solução implementada:**
-No `__init__` do serializer, verifico dinamicamente:
-- Se é uma operação de UPDATE (`self.instance` existe)
-- Se o empréstimo possui pagamentos (`self.instance.payments.exists()`)
-- Se ambas condições forem verdadeiras, os campos críticos são tornados `read_only = True`
+1. **`amount`:** breaks the outstanding balance, since payments were made against the original amount
+2. **`interest_rate`:** breaks the compound interest, since payments were validated against the original rate
+3. **`owner`:** breaks data isolation and could allow unauthorized access
+4. **`bank`:** informational, but consistency matters for auditing
 
-**Comportamento:**
-- **CREATE**: Todos os campos podem ser preenchidos normalmente
-- **UPDATE sem pagamentos**: Campos podem ser alterados
-- **UPDATE com pagamentos**: Campos críticos ficam `read_only` (não podem ser alterados)
+**Implementation:**
+The serializer's `__init__` checks:
+- Whether this is an UPDATE (`self.instance` exists)
+- Whether the loan has payments (`self.instance.payments.exists()`)
+- If both are true, the critical fields become `read_only = True`
 
-**Benefícios:**
-- Mantém a integridade dos cálculos financeiros
-- Evita inconsistências entre pagamentos e dados do empréstimo
-- Protege dados históricos para auditoria
-- Usa funcionalidade nativa do DRF (`read_only`), sem necessidade de validações customizadas
+**Behavior:**
+- **CREATE:** every field can be set
+- **UPDATE without payments:** fields can change
+- **UPDATE with payments:** critical fields are `read_only`
 
-## IOFCalculatorService: Cálculo de IOF em Empréstimos
+**Benefits:**
+- Keeps the financial calculations sound
+- Avoids inconsistencies between payments and loan data
+- Preserves historical data for auditing
+- Uses DRF's native `read_only`, with no custom validation
 
-O `IOFCalculatorService` implementa o cálculo do Imposto sobre Operações Financeiras (IOF) conforme regras brasileiras para pessoa física.
+## IOFCalculatorService: IOF on loans
 
-**Componentes do IOF:**
-1. **Alíquota Fixa**: 0,38% sobre o valor original do empréstimo (calculado uma vez)
-2. **Alíquota Diária**: 0,0082% ao dia sobre o valor original, limitada a 3% ao ano
+`IOFCalculatorService` calculates IOF (the Brazilian tax on credit operations)
+following the rules for individuals.
 
-**Decisões de design:**
-- IOF diário é calculado sobre o valor original (`loan.amount`), não sobre o saldo devedor atual
-- O limite de 3% ao ano é aplicado por empréstimo (não globalmente)
-- IOF é incluído no cálculo do saldo devedor: `(Principal + Juros + IOF) - Pagamentos`
-- Cálculo é feito dinamicamente com base na data de referência (hoje ou data específica)
+**IOF components:**
+1. **Fixed rate:** 0.38% of the original loan amount (charged once)
+2. **Daily rate:** 0.0082% per day on the original amount, capped at 3% per year
 
-**Integração:**
-- `OutstandingBalanceCalculatorService` injeta e usa o `IOFCalculatorService` para incluir IOF no saldo
-- `LoanSerializer` expõe o campo `iof` no retrieve para transparência ao usuário
+**Design decisions:**
+- Daily IOF is calculated on the original amount (`loan.amount`), not on the current outstanding balance
+- The 3% annual cap applies per loan, not globally
+- IOF is part of the outstanding balance: `(Principal + Interest + IOF) - Payments`
+- Calculated dynamically for a reference date (today or a given date)
 
-## Uso do pacote python-dotenv
+**Integration:**
+- `OutstandingBalanceCalculatorService` injects `IOFCalculatorService` to include IOF in the balance
+- `LoanSerializer` exposes an `iof` field on retrieve, for transparency
 
-O projeto utiliza `python-dotenv` para gerenciar variáveis de ambiente através do arquivo `.env`.
+See [IOF_CALCULATION_RULES.md](IOF_CALCULATION_RULES.md) for worked examples.
 
-**Decisão de design:**
-- Centraliza configurações sensíveis (SECRET_KEY, etc.) fora do código
-- Facilita diferentes ambientes (dev, staging, production) sem alterar código
-- Carregado no `settings.py` via `dotenv.load_dotenv()`
+## python-dotenv
 
-## Arquitetura de Serviços e Use Cases
+The project uses `python-dotenv` to load environment variables from `.env`.
 
-O projeto segue uma arquitetura em camadas separando responsabilidades:
+**Design decision:**
+- Keeps sensitive configuration (SECRET_KEY, etc.) out of the code
+- Supports different environments (dev, staging, production) without code changes
+- Loaded in `settings.py` with `dotenv.load_dotenv()`
 
-**Camada de Serviços (`services/`):**
-- Contém lógica de negócio reutilizável e testável
-- Exemplos: `InterestCalculatorService`, `PaymentAggregatorService`, `IOFCalculatorService`
-- Herdam de `BaseService` para logging consistente
-- Podem ser injetados como dependências para facilitar testes
+## Services and use cases
 
-**Camada de Use Cases (`use_cases/`):**
-- Orquestram serviços para executar casos de uso específicos
-- Exemplos: `CalculateLoanOutstandingBalanceUseCase`, `ValidatePaymentUseCase`
-- Herdam de `BaseUseCase` com método abstrato `execute()`
-- Abstraem a lógica de aplicação da lógica de domínio
+The project separates responsibilities in layers:
 
-**Benefícios:**
-- Separação clara de responsabilidades
-- Facilita testes isolados (mocks de dependências)
-- Código mais manutenível e extensível
-- Reutilização de serviços em diferentes contextos
+**Services (`services/`):**
+- Reusable, testable business logic
+- Examples: `InterestCalculatorService`, `PaymentAggregatorService`, `IOFCalculatorService`
+- Inherit from `BaseService` for consistent logging
+- Can be injected as dependencies to ease testing
 
-## Logging em Serviços e Use Cases
+**Use cases (`use_cases/`):**
+- Orchestrate services for a specific use case
+- Examples: `CalculateLoanOutstandingBalanceUseCase`, `ValidatePaymentUseCase`
+- Inherit from `BaseUseCase`, with an abstract `execute()` method
+- Separate application logic from domain logic
 
-Todos os serviços e use cases herdam de classes base (`BaseService`, `BaseUseCase`) que fornecem um logger configurado.
+**Benefits:**
+- Clear separation of responsibilities
+- Isolated tests (mocked dependencies)
+- More maintainable, extensible code
+- Services reused in different contexts
 
-**Decisão de design:**
-- Logger centralizado em `credit_track.settings` com handlers para console e arquivo
-- Nível DEBUG em desenvolvimento, INFO em produção
-- Logs estruturados com informações relevantes (UUIDs, valores, datas)
-- Facilita debugging e auditoria sem poluir o código com prints
+## Logging in services and use cases
 
-**Uso:**
-- Serviços logam cálculos importantes (juros, IOF, saldo devedor)
-- Use cases logam início e fim de execução
-- Mensagens incluem contexto suficiente para rastreamento
+Every service and use case inherits from a base class (`BaseService`,
+`BaseUseCase`) that provides a configured logger.
 
-## Roadmap e Funcionalidades Futuras
+**Design decision:**
+- Central logger in `credit_track.settings` with console and file handlers
+- DEBUG level in development, INFO in production
+- Structured messages with the relevant data (UUIDs, amounts, dates)
+- Easier debugging and auditing without `print` calls
 
-Esta seção do documento lista funcionalidades planejadas para expansão do sistema, organizadas por área de impacto.
+**Usage:**
+- Services log the key calculations (interest, IOF, outstanding balance)
+- Use cases log the start and end of each execution
+- Messages carry enough context for tracing
 
-### Gestão de Empréstimos
+## Roadmap and future features
 
-**Status do Empréstimo:**
-- Adicionar campo `status` no modelo `Loan` com choices (ex: `PENDING`, `ACTIVE`, `PAID_OFF`, `EXPIRED`, `DEFAULTED`)
-- Implementar transições de status baseadas em regras de negócio (pagamento completo, expiração, etc.)
-- Atualizar serializers e views para refletir o status atual
+Planned features, grouped by area.
 
-**Integração com um serviço de Bureau**
- - O intuito é fazer análise de crédito antes de liberar empréstimo
- - Esse bureau pode ser uma aplicação Fast API separada, que pode receber um evento dessa aplicação django
- usando Kafka, RabbitMQ ou Celery (ainda estou aprofundando em sistemas distribuidos com kafka)
+### Loan management
 
-**Expiração de Empréstimos:**
-- Adicionar campo `expiration_date` no modelo `Loan` (default: 12 meses após `request_date`)
-- Implementar validações para impedir pagamentos após expiração
-- Considerar impacto no cálculo de juros e IOF após expiração
+**Loan status:**
+- Add a `status` field to `Loan` with choices (e.g. `PENDING`, `ACTIVE`, `PAID_OFF`, `EXPIRED`, `DEFAULTED`)
+- Status transitions driven by business rules (full payment, expiration, etc.)
+- Expose the current status in serializers and views
 
-### Seguros (Insurance)
+**Integration with a credit bureau:**
+- Run a credit analysis before a loan is released
+- The bureau could be a separate FastAPI application receiving events from this Django app through Kafka, RabbitMQ or Celery
 
-**App de Seguros:**
-- Criar novo app `apps/insurance` para gerenciar seguros de empréstimos
-- Modelo `Insurance` com relacionamento com `Loan` (ForeignKey)
-- Campos: tipo de seguro, valor segurado, prêmio, data de contratação, vigência
+**Loan expiration:**
+- Add an `expiration_date` field to `Loan` (default: 12 months after `request_date`)
+- Block payments after expiration
+- Consider the effect on interest and IOF after expiration
 
-**Condições de Contratação:**
-- Implementar regras de negócio para determinar elegibilidade (ex: valor mínimo do empréstimo, perfil do cliente)
-- Validações no serializer para garantir que condições sejam atendidas
-- Integração com cálculo de saldo devedor (incluir prêmio do seguro)
+### Insurance
 
-### Notificações por Email
+**Insurance app:**
+- A new `apps/insurance` app to manage loan insurance
+- An `Insurance` model linked to `Loan` (ForeignKey)
+- Fields: insurance type, insured amount, premium, contract date, coverage period
 
-**Configuração de Email:**
-- Configurar `django.core.mail` com SMTP (Gmail, SendGrid, AWS SES, etc.)
-- Variáveis de ambiente para credenciais de email
-- Templates de email (HTML/texto) para diferentes tipos de notificação
+**Eligibility:**
+- Business rules for eligibility (e.g. minimum loan amount, customer profile)
+- Serializer validation to enforce them
+- Include the premium in the outstanding balance
 
-**Eventos de Notificação:**
-- **Criação de empréstimo**: Email de confirmação com detalhes do empréstimo
-- **Pagamento realizado**: Confirmação de pagamento com saldo atualizado
-- **Lembrete de pagamento**: Notificações 10 dias e 1 dia antes do vencimento
-- **Expiração próxima**: Alerta quando empréstimo está próximo de expirar (ex: 7 dias antes)
+### E-mail notifications
 
-**Implementação:**
-- Usar Django signals (`post_save`, `pre_save`) ou tasks assíncronas (Celery) para envio
-- Evitar envio síncrono em views para não bloquear resposta HTTP
-- Logging de emails enviados para auditoria
+**Setup:**
+- Configure `django.core.mail` with SMTP (Gmail, SendGrid, AWS SES, etc.)
+- E-mail credentials in environment variables
+- HTML/text templates per notification type
 
-### Geração de Documentos (PDF)
+**Events:**
+- **Loan created:** confirmation with the loan details
+- **Payment made:** confirmation with the updated balance
+- **Payment reminder:** 10 days and 1 day before the due date
+- **Upcoming expiration:** an alert shortly before a loan expires (e.g. 7 days)
 
-**Histórico de Pagamentos:**
-- Endpoint `GET /api/v1/loans/{uuid}/payment-history-pdf/` que gera PDF com:
-  - Lista cronológica de todos os pagamentos
-  - Totais pagos por período
-  - Saldo devedor atual
-  - Gráficos/visualizações (opcional)
+**Implementation:**
+- Django signals (`post_save`, `pre_save`) or async tasks (Celery)
+- Never send synchronously inside a view, so the HTTP response is not blocked
+- Log sent e-mails for auditing
 
-**"Fatura do Empréstimo" :**
-- Endpoint `GET /api/v1/loans/{uuid}/invoice-pdf/` que gera PDF no formato de fatura:
-  - Resumo do empréstimo (valor, taxa, período)
-  - Detalhamento de juros e IOF
-  - Lista de pagamentos do período
-  - Saldo devedor e próximo vencimento
+### PDF documents
 
-**Tecnologias Sugeridas:**
-- `reportlab` ou `weasyprint` para geração de PDF
-- Templates reutilizáveis para formatação consistente
+**Payment history:**
+- `GET /api/v1/loans/{uuid}/payment-history-pdf/`, generating a PDF with:
+  - All payments in chronological order
+  - Totals paid per period
+  - The current outstanding balance
+  - Charts (optional)
 
-### Considerações Técnicas
+**Loan statement:**
+- `GET /api/v1/loans/{uuid}/invoice-pdf/`, an invoice-style PDF with:
+  - Loan summary (amount, rate, period)
+  - Interest and IOF breakdown
+  - Payments in the period
+  - Outstanding balance and next due date
 
-**Arquitetura:**
-- Manter separação de responsabilidades (services, use cases)
-- Criar novos serviços para lógica de negócio específica (ex: `InsuranceEligibilityService`, `EmailNotificationService`)
-- Usar tasks assíncronas (Celery) para operações pesadas (geração de PDF, envio de emails)
+**Suggested tools:**
+- `reportlab` or `weasyprint`
+- Reusable templates for consistent formatting
 
-**Testes:**
-- Testes unitários para novos serviços e use cases
-- Testes de integração para fluxos completos (ex: criação de empréstimo → envio de email)
-- Mocks para serviços externos (SMTP, geração de PDF)
+### Technical considerations
+
+**Architecture:**
+- Keep the separation of responsibilities (services, use cases)
+- New services for new business logic (e.g. `InsuranceEligibilityService`, `EmailNotificationService`)
+- Async tasks (Celery) for heavy work (PDF generation, e-mail)
+
+**Tests:**
+- Unit tests for new services and use cases
+- Integration tests for complete flows (e.g. loan created → e-mail sent)
+- Mocks for external services (SMTP, PDF generation)
 
 **Performance:**
-- Indexação adequada no banco de dados para queries de status e expiração
-- Paginação em listagens de histórico
-- Rate Limiting para proteger a API (necessário estudar o contexto e boas práticas de aplicação em projetos django)
+- Proper database indexes for status and expiration queries
+- Pagination on history listings
+- Rate limiting to protect the API
 
-**Settings do Django:**
- - A medida que o projeto evoluir, vai se tornar mais necessário deixar organizado o settings.py,
-com isso separar em pequenos arquivos e transformar o arquivo settings em um módulo chamado settings onde
-cada arquivo desse módulo é uma configuração de settings do django, para organização e melhor identificação no projeto.
+**Django settings:**
+- As the project grows, split `settings.py` into a `settings` package, one file per concern, for better organization.

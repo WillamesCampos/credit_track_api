@@ -5,9 +5,9 @@ from apps.loans.models import Loan
 
 
 class LoanFilter(django_filters.FilterSet):
-    """Filtros para o endpoint de empréstimos."""
+    """Filters for the loans endpoint."""
 
-    # Filtros de data
+    # Date filters
     request_date = django_filters.DateFilter(field_name="request_date")
     request_date__gte = django_filters.DateFilter(
         field_name="request_date", lookup_expr="gte"
@@ -22,7 +22,7 @@ class LoanFilter(django_filters.FilterSet):
         field_name="request_date", lookup_expr="month"
     )
 
-    # Filtros de valor
+    # Amount filters
     amount = django_filters.NumberFilter(field_name="amount")
     amount__gte = django_filters.NumberFilter(
         field_name="amount", lookup_expr="gte"
@@ -31,7 +31,7 @@ class LoanFilter(django_filters.FilterSet):
         field_name="amount", lookup_expr="lte"
     )
 
-    # Filtros de taxa de juros
+    # Interest rate filters
     interest_rate = django_filters.NumberFilter(field_name="interest_rate")
     interest_rate__gte = django_filters.NumberFilter(
         field_name="interest_rate", lookup_expr="gte"
@@ -40,16 +40,16 @@ class LoanFilter(django_filters.FilterSet):
         field_name="interest_rate", lookup_expr="lte"
     )
 
-    # Filtro de banco (busca parcial)
+    # Bank filter (partial match)
     bank = django_filters.CharFilter(
         field_name="bank", lookup_expr="icontains"
     )
 
-    # Filtro de busca geral
+    # General search
     search = django_filters.CharFilter(method="filter_search")
 
     def filter_search(self, queryset, name, value):
-        """Busca em múltiplos campos."""
+        """Search across several fields."""
         return queryset.filter(
             models.Q(bank__icontains=value) | models.Q(uuid__icontains=value)
         )

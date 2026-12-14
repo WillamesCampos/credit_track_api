@@ -9,73 +9,69 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
 @extend_schema_view(
     list=extend_schema(
         tags=["Loans"],
-        summary="Listar empréstimos",
+        summary="List loans",
         description=(
-            "Retorna uma lista paginada de empréstimos do usuário "
-            "autenticado. Suporta filtros por data, valor, taxa de juros "
-            "e banco. Exemplos de filtros: "
-            "`?request_date__gte=2024-01-01&amount__gte=1000&bank=Banco`"
+            "Returns a paginated list of the authenticated user's loans. "
+            "Supports filters by date, amount, interest rate and bank. "
+            "Filter examples: "
+            "`?request_date__gte=2024-01-01&amount__gte=1000&bank=Bank`"
         ),
     ),
     create=extend_schema(
         tags=["Loans"],
-        summary="Criar empréstimo",
+        summary="Create loan",
         description="""
-        Cria um novo empréstimo para o usuário autenticado.
+        Creates a new loan for the authenticated user.
 
-        **Campos obrigatórios:**
-        - `amount`: Valor nominal do empréstimo (deve ser > 0)
-        - `interest_rate`: Taxa de juros mensal (deve ser >= 0.1%)
-        - `bank`: Informações do banco (texto)
-        - `customer`: Informações do cliente (texto)
+        **Required fields:**
+        - `amount`: nominal loan amount (must be > 0)
+        - `interest_rate`: monthly interest rate (must be >= 0.1%)
+        - `bank`: bank information (text)
 
-        **Campos automáticos:**
-        - `uuid`: Identificador único gerado automaticamente
-        - `request_date`: Data de solicitação (padrão: data atual)
-        - `request_ip`: IP de origem capturado automaticamente
+        **Automatic fields:**
+        - `uuid`: unique identifier, generated automatically
+        - `request_date`: request date (default: today)
+        - `request_ip`: source IP, captured automatically
         """,
     ),
     retrieve=extend_schema(
         tags=["Loans"],
-        summary="Detalhar empréstimo",
+        summary="Retrieve loan",
         description="""
-        Retorna os detalhes completos de um empréstimo, incluindo:
-        - Informações básicas do empréstimo
-        - Total pago até o momento
-        - Saldo devedor atual (considerando juros compostos e IOF)
-        - Valor total do IOF
+        Returns the full details of a loan, including:
+        - Basic loan information
+        - Total paid so far
+        - Current outstanding balance (with compound interest and IOF)
+        - Total IOF amount
         """,
     ),
     update=extend_schema(
         tags=["Loans"],
-        summary="Atualizar empréstimo completo",
+        summary="Update loan",
         description="""
-        Atualiza todos os campos de um empréstimo.
+        Updates every field of a loan.
 
-        **Restrições:**
-        - Campos críticos (`amount`, `interest_rate`, `bank`, `owner`)
-          ficam bloqueados para edição se o empréstimo já possui
-          pagamentos associados.
+        **Restrictions:**
+        - Critical fields (`amount`, `interest_rate`, `bank`, `owner`)
+          are locked once the loan has payments.
         """,
     ),
     partial_update=extend_schema(
         tags=["Loans"],
-        summary="Atualizar empréstimo parcialmente",
+        summary="Partially update loan",
         description="""
-        Atualiza campos específicos de um empréstimo.
+        Updates specific fields of a loan.
 
-        **Restrições:**
-        - Campos críticos (`amount`, `interest_rate`, `bank`, `owner`)
-          ficam bloqueados para edição se o empréstimo já possui
-          pagamentos associados.
+        **Restrictions:**
+        - Critical fields (`amount`, `interest_rate`, `bank`, `owner`)
+          are locked once the loan has payments.
         """,
     ),
     destroy=extend_schema(
         tags=["Loans"],
-        summary="Excluir empréstimo",
+        summary="Delete loan",
         description=(
-            "Exclui um empréstimo. Apenas empréstimos sem pagamentos "
-            "podem ser excluídos."
+            "Deletes a loan. Only loans without payments can be deleted."
         ),
     ),
 )

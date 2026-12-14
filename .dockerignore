@@ -24,7 +24,6 @@ logs/
 .git
 .gitignore
 README.md
-README_project.md
 CHANGELOG.md
 DEVELOPER_NOTES.md
 IOF_CALCULATION_RULES.md

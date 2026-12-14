@@ -1,61 +1,64 @@
-# Regras de Cálculo do IOF em Empréstimos
+# IOF calculation rules for loans
 
-## Alíquotas (Pessoa Física)
+IOF (*Imposto sobre Operações Financeiras*) is the Brazilian tax on credit
+operations. These are the rules for individuals implemented by
+`IOFCalculatorService`.
 
-### 1. Alíquota Fixa
-- **Valor**: 0,38% sobre o valor total do empréstimo
-- **Cálculo**: `loan.amount * 0.0038`
-- **Quando**: Calculado uma única vez sobre o valor principal
+## Rates (individuals)
 
-### 2. Alíquota Diária
-- **Valor**: 0,0082% ao dia
-- **Base de cálculo**: Valor original do empréstimo (`loan.amount`)
-- **Período**: Dias entre `request_date` e `reference_date` (hoje ou data específica)
-- **Limite**: Máximo de 3% ao ano (365 dias)
-- **Cálculo**: `loan.amount * 0.000082 * days`
-- **Limite aplicado**: `min(iof_daily, loan.amount * 0.03)`
+### 1. Fixed rate
+- **Rate:** 0.38% of the total loan amount
+- **Formula:** `loan.amount * 0.0038`
+- **When:** calculated once, on the principal
 
-### 3. IOF Total
-- **Cálculo**: `IOF Fixo + IOF Diário`
-- **Fórmula completa**: 
+### 2. Daily rate
+- **Rate:** 0.0082% per day
+- **Base:** the original loan amount (`loan.amount`)
+- **Period:** days between `request_date` and `reference_date` (today or a given date)
+- **Cap:** at most 3% per year (365 days)
+- **Formula:** `loan.amount * 0.000082 * days`
+- **Cap applied:** `min(iof_daily, loan.amount * 0.03)`
+
+### 3. Total IOF
+- **Formula:** `Fixed IOF + Daily IOF`
+- **Full expression:**
   ```
   IOF = (loan.amount * 0.0038) + min(loan.amount * 0.000082 * days, loan.amount * 0.03)
   ```
 
-## Observações Importantes
+## Notes
 
-1. **Base de cálculo**: O IOF diário é calculado sobre o **valor original do empréstimo** (`loan.amount`), **não sobre o saldo devedor atual**
-2. **Não incide sobre juros**: O IOF incide apenas sobre o valor principal, não sobre os juros
-3. **Cobrança**: O IOF é cobrado no momento da liberação do crédito (mas calculamos dinamicamente)
-4. **Limite anual**: O limite de 3% é aplicado por empréstimo, não globalmente
+1. **Base:** daily IOF is calculated on the **original loan amount** (`loan.amount`), **not on the current outstanding balance**.
+2. **Not charged on interest:** IOF applies to the principal only.
+3. **Collection:** IOF is charged when the credit is released, but here it is calculated dynamically.
+4. **Annual cap:** the 3% cap applies per loan, not globally.
 
-## Exemplo de Cálculo
+## Example
 
-**Empréstimo**: R$ 10.000,00
-**Data de solicitação**: 01/01/2024
-**Data de referência**: 01/07/2024 (180 dias)
+**Loan:** R$ 10,000.00
+**Request date:** 2024-01-01
+**Reference date:** 2024-07-01 (180 days)
 
-- **IOF Fixo**: R$ 10.000,00 × 0,38% = R$ 38,00
-- **IOF Diário**: R$ 10.000,00 × 0,0082% × 180 dias = R$ 147,60
-- **Total de IOF**: R$ 38,00 + R$ 147,60 = R$ 185,60
+- **Fixed IOF:** R$ 10,000.00 × 0.38% = R$ 38.00
+- **Daily IOF:** R$ 10,000.00 × 0.0082% × 180 days = R$ 147.60
+- **Total IOF:** R$ 38.00 + R$ 147.60 = R$ 185.60
 
-**Cenário com limite** (ex: 400 dias):
-- **IOF Fixo**: R$ 10.000,00 × 0,38% = R$ 38,00
-- **IOF Diário (sem limite)**: R$ 10.000,00 × 0,0082% × 400 = R$ 328,00
-- **IOF Diário (com limite)**: min(R$ 328,00, R$ 10.000,00 × 3%) = R$ 300,00
-- **Total de IOF**: R$ 38,00 + R$ 300,00 = R$ 338,00
+**With the cap** (e.g. 400 days):
+- **Fixed IOF:** R$ 10,000.00 × 0.38% = R$ 38.00
+- **Daily IOF (uncapped):** R$ 10,000.00 × 0.0082% × 400 = R$ 328.00
+- **Daily IOF (capped):** min(R$ 328.00, R$ 10,000.00 × 3%) = R$ 300.00
+- **Total IOF:** R$ 38.00 + R$ 300.00 = R$ 338.00
 
-## Integração no Saldo Devedor
+## Effect on the outstanding balance
 
-O IOF será incluído no cálculo do saldo devedor:
+IOF is part of the outstanding balance:
 
 ```
-Saldo Devedor = (Principal + Juros Compostos + IOF) - Total Pago
+Outstanding balance = (Principal + Compound interest + IOF) - Total paid
 ```
 
-Onde:
-- **Principal**: `loan.amount`
-- **Juros Compostos**: Calculado mensalmente sobre o principal
-- **IOF**: IOF fixo + IOF diário (calculado sobre o principal original)
-- **Total Pago**: Soma de todos os pagamentos realizados
-
+Where:
+- **Principal:** `loan.amount`
+- **Compound interest:** calculated monthly on the principal
+- **IOF:** fixed + daily IOF (on the original principal)
+- **Total paid:** the sum of all payments

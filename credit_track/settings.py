@@ -98,39 +98,39 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "Credit Track API",
     "DESCRIPTION": """
-    API REST para gerenciamento de empréstimos e pagamentos.
+    REST API for managing loans and payments.
     
-    ## Funcionalidades
+    ## Features
     
-    - **Empréstimos**: Criação, listagem e visualização de empréstimos
-    - **Pagamentos**: Registro e gerenciamento de pagamentos de empréstimos
-    - **Saldo Devedor**: Cálculo automático do saldo devedor considerando juros compostos mensais e IOF
-    - **Autenticação**: Autenticação via JWT (JSON Web Token)
+    - **Loans**: create, list and view loans
+    - **Payments**: record and manage loan payments
+    - **Outstanding balance**: calculated automatically with monthly compound interest and IOF
+    - **Authentication**: JWT (JSON Web Token)
     
-    ## Autenticação
+    ## Authentication
     
-    Para utilizar a API, é necessário obter um token JWT através do endpoint `/api/v1/auth/token/`.
-    O token deve ser incluído no header `Authorization: Bearer <token>` em todas as requisições.
+    Get a JWT token from `/api/v1/auth/token/` and send it in the
+    `Authorization: Bearer <token>` header on every request.
     
-    ## Cálculo do Saldo Devedor
+    ## Outstanding balance
     
-    O saldo devedor é calculado considerando:
-    - Valor principal do empréstimo
-    - Juros compostos mensais
-    - IOF (Imposto sobre Operações Financeiras)
-    - Total de pagamentos realizados
+    The outstanding balance takes into account:
+    - The loan principal
+    - Monthly compound interest
+    - IOF (the Brazilian tax on credit operations)
+    - The total paid so far
     
-    Fórmula: `Saldo Devedor = (Principal + Juros Compostos + IOF) - Total Pago`
+    Formula: `Outstanding balance = (Principal + Compound interest + IOF) - Total paid`
     """,
     "VERSION": "0.6.3",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
     "SCHEMA_PATH_PREFIX": "/api/v1/",
     "TAGS": [
-        {"name": "Authentication", "description": "Endpoints de autenticação JWT"},
-        {"name": "Loans", "description": "Gerenciamento de empréstimos"},
-        {"name": "Payments", "description": "Gerenciamento de pagamentos"},
-        {"name": "Health", "description": "Verificação de saúde da API"},
+        {"name": "Authentication", "description": "JWT authentication endpoints"},
+        {"name": "Loans", "description": "Loan management"},
+        {"name": "Payments", "description": "Payment management"},
+        {"name": "Health", "description": "API health check"},
     ],
     "SECURITY": [
         {

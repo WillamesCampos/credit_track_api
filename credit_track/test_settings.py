@@ -2,7 +2,7 @@ from .settings import *
 
 import faker
 
-FAKER_GENERATOR = faker.Faker(locale='pt_BR')
+FAKER_GENERATOR = faker.Faker(locale='en_US')
 
 # Faster password hashing for tests
 PASSWORD_HASHERS = [

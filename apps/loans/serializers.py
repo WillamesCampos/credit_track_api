@@ -17,27 +17,21 @@ from apps.loans.use_cases.calculate_loan_outstanding_balance_use_case import (
 class LoanSerializer(serializers.ModelSerializer, AuditSerializerMixin):
     owner = serializers.HiddenField(
         default=serializers.CurrentUserDefault(),
-        help_text=(
-            "Proprietário do empréstimo (definido automaticamente "
-            "como o usuário autenticado)"
-        ),
+        help_text=("Loan owner (set automatically to the authenticated user)"),
     )
     total_paid = serializers.SerializerMethodField(
-        help_text=(
-            "Total já pago do empréstimo (soma de todos os "
-            "pagamentos realizados)"
-        )
+        help_text=("Total already paid on the loan (sum of all payments)")
     )
     remaining_balance = serializers.SerializerMethodField(
         help_text=(
-            "Saldo devedor atual (Principal + Juros Compostos + "
-            "IOF - Total Pago)"
+            "Current outstanding balance (Principal + Compound "
+            "interest + IOF - Total paid)"
         )
     )
     iof = serializers.SerializerMethodField(
         help_text=(
-            "Valor total do IOF (Imposto sobre Operações "
-            "Financeiras) calculado sobre o valor nominal"
+            "Total IOF (Brazilian tax on credit operations) "
+            "calculated on the nominal amount"
         )
     )
 

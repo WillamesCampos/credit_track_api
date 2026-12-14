@@ -37,7 +37,7 @@ class LoanAdmin(admin.ModelAdmin):
     ]
     fieldsets = (
         (
-            "Informações Básicas",
+            "Basic information",
             {
                 "fields": (
                     "uuid",

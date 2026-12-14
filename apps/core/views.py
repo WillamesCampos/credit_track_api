@@ -12,8 +12,8 @@ class HealthCheckView(APIView):
         tags=["Health"],
         summary="Health Check",
         description=(
-            "Verifica o status da API e retorna informações básicas "
-            "sobre o serviço."
+            "Checks the API status and returns basic information about "
+            "the service."
         ),
         responses={
             200: {
