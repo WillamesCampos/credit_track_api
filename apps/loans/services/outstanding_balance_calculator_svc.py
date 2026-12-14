@@ -13,7 +13,7 @@ from apps.loans.services.payment_aggregator_svc import PaymentAggregatorService
 
 
 class OutstandingBalanceCalculatorService(BaseService):
-    """Service for calculating outstanding balance (saldo devedor)."""
+    """Service for calculating the outstanding balance."""
 
     def __init__(
         self,

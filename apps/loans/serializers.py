@@ -35,7 +35,7 @@ class LoanSerializer(serializers.ModelSerializer, AuditSerializerMixin):
         )
     )
 
-    critical_fields = ["owner", "bank", "amount", "interest_rate"]
+    critical_fields = ["owner", "bank", "customer", "amount", "interest_rate"]
 
     def _disable_critical_fields(self):
         """Disable critical fields for update operations."""
@@ -65,7 +65,7 @@ class LoanSerializer(serializers.ModelSerializer, AuditSerializerMixin):
         return float(self.payment_aggregator.get_total_paid(obj))
 
     def get_remaining_balance(self, obj):
-        """Calculate outstanding balance (saldo devedor) for the loan."""
+        """Calculate the outstanding balance of the loan."""
         balance = self.outstanding_balance_use_case.execute(obj)
         return float(balance)
 
@@ -125,6 +125,7 @@ class LoanListSerializer(serializers.ModelSerializer):
             "uuid",
             "owner",
             "bank",
+            "customer",
             "amount",
             "interest_rate",
             "request_date",

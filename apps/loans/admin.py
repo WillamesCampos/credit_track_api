@@ -9,6 +9,7 @@ class LoanAdmin(admin.ModelAdmin):
         "uuid",
         "owner",
         "bank",
+        "customer",
         "amount",
         "interest_rate",
         "request_date",
@@ -26,6 +27,7 @@ class LoanAdmin(admin.ModelAdmin):
         "owner__username",
         "owner__email",
         "bank",
+        "customer",
     ]
     readonly_fields = [
         "uuid",
@@ -43,11 +45,12 @@ class LoanAdmin(admin.ModelAdmin):
                     "uuid",
                     "owner",
                     "bank",
+                    "customer",
                 )
             },
         ),
         (
-            "Valores",
+            "Amounts",
             {
                 "fields": (
                     "amount",
@@ -56,7 +59,7 @@ class LoanAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Datas e IP",
+            "Dates and IP",
             {
                 "fields": (
                     "request_date",
@@ -65,7 +68,7 @@ class LoanAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Auditoria",
+            "Audit",
             {
                 "fields": (
                     "created_at",

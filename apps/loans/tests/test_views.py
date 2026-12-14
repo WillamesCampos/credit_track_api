@@ -17,6 +17,54 @@ def loan_owner():
 
 
 class TestLoanViews(BaseTestCase):
+    def test_create_loan_stores_the_customer(self, client, loan_owner):
+        # Arrange
+        url = reverse("loan-list")
+        self.authenticate_user(client, loan_owner)
+        data = {
+            "bank": "Example Bank",
+            "customer": "Jane Doe",
+            "amount": 10000,
+            "interest_rate": 2.5,
+        }
+
+        # Act
+        response = client.post(url, data=data)
+
+        # Assert
+        assert response.status_code == 201
+        assert response.data["customer"] == "Jane Doe"
+        loan = Loan.objects.get(uuid=response.data["uuid"])
+        assert loan.customer == "Jane Doe"
+
+    def test_create_loan_without_customer_returns_400(
+        self, client, loan_owner
+    ):
+        # Arrange
+        url = reverse("loan-list")
+        self.authenticate_user(client, loan_owner)
+        data = {"bank": "Example Bank", "amount": 10000, "interest_rate": 2.5}
+
+        # Act
+        response = client.post(url, data=data)
+
+        # Assert
+        assert response.status_code == 400
+        assert "customer" in response.data
+
+    def test_list_loans_includes_the_customer(self, client, loan_owner):
+        # Arrange
+        url = reverse("loan-list")
+        self.authenticate_user(client, loan_owner)
+        LoanFactory(owner=loan_owner, customer="Jane Doe")
+
+        # Act
+        response = client.get(url)
+
+        # Assert
+        assert response.status_code == 200
+        assert response.data["results"][0]["customer"] == "Jane Doe"
+
     def test_create_loan_success(self, client, loan_owner):
         # Arrange
         url = reverse("loan-list")
@@ -24,6 +72,7 @@ class TestLoanViews(BaseTestCase):
 
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": self.faker_generator.random_int(min=1000, max=100000),
             "interest_rate": self.faker_generator.random_int(min=1, max=10),
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -93,6 +142,7 @@ class TestLoanViews(BaseTestCase):
 
         update_data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": self.faker_generator.random_int(min=1000, max=100000),
             "interest_rate": self.faker_generator.random_int(min=1, max=10),
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -133,6 +183,7 @@ class TestLoanViews(BaseTestCase):
         url = reverse("loan-list")
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": 10000,
             "interest_rate": 2.5,
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -150,6 +201,7 @@ class TestLoanViews(BaseTestCase):
         self.authenticate_user(client, loan_owner)
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": 0,
             "interest_rate": 2.5,
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -170,6 +222,7 @@ class TestLoanViews(BaseTestCase):
         self.authenticate_user(client, loan_owner)
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": -1000,
             "interest_rate": 2.5,
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -190,6 +243,7 @@ class TestLoanViews(BaseTestCase):
         self.authenticate_user(client, loan_owner)
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": 10000,
             "interest_rate": 0.05,
             "request_date": date.today().strftime("%Y-%m-%d"),
@@ -316,6 +370,7 @@ class TestLoanViews(BaseTestCase):
         self.authenticate_user(client, loan_owner)
         data = {
             "bank": self.faker_generator.company(),
+            "customer": self.faker_generator.name(),
             "amount": 10000,
             "interest_rate": 2.5,
             "request_date": date.today().strftime("%Y-%m-%d"),

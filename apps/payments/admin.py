@@ -40,7 +40,7 @@ class PaymentAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Pagamento",
+            "Payment",
             {
                 "fields": (
                     "payment_value",
@@ -49,7 +49,7 @@ class PaymentAdmin(admin.ModelAdmin):
             },
         ),
         (
-            "Auditoria",
+            "Audit",
             {
                 "fields": (
                     "created_at",

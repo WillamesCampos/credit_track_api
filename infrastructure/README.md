@@ -64,4 +64,4 @@ POSTGRES_HOST=db
 POSTGRES_PORT=5432
 ```
 
-> Note: the PostgreSQL switch in `credit_track/settings.py` is currently commented out, so the application uses SQLite even inside Docker until it is re-enabled.
+The application uses PostgreSQL whenever `POSTGRES_HOST` is set (Docker Compose sets it to `db`); without it, it falls back to SQLite.

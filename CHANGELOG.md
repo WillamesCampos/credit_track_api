@@ -8,8 +8,13 @@
 - Documentation (`DEVELOPER_NOTES.md`, `IOF_CALCULATION_RULES.md`, `infrastructure/README.md`), OpenAPI descriptions, admin labels, filter docstrings and comments are in English.
 - Test data is generated with the `en_US` Faker locale.
 
+### Added
+- **Loan `customer` field** (required by the original challenge): stored on create, returned on detail and list, searchable (`search`) and filterable (`?customer=`), shown in the Django admin, and locked like the other critical fields once the loan has payments. Migration `0002_loan_customer` (existing rows get an empty value).
+
 ### Fixed
-- The loan `create` API docs no longer list a `customer` field, which the `Loan` model does not have.
+- **PostgreSQL is used again when `POSTGRES_HOST` is set** (it had been commented out in `settings.py`, so even Docker Compose ran on SQLite). `.env_example` now leaves `POSTGRES_HOST` unset, so local runs keep using SQLite unless you opt in.
+- Migration `0002_loan_customer` also records the `request_date` default (`date.today`), which the model had without a migration.
+- Remaining Portuguese admin fieldset titles (`Valores`, `Datas e IP`, `Pagamento`, `Auditoria`) are now in English.
 
 ## [0.6.3] - API Filters
 
@@ -77,9 +82,9 @@
 
 ### Added
 - **Business Rules Layer**
-  - `InterestCalculatorService`: Calculates compound interest (juros compostos)
+  - `InterestCalculatorService`: Calculates compound interest
   - `PaymentAggregatorService`: Aggregates payment amounts (optimized with aggregate queries)
-  - `OutstandingBalanceCalculatorService`: Calculates saldo devedor (principal + interest - payments)
+  - `OutstandingBalanceCalculatorService`: Calculates the outstanding balance (principal + interest - payments)
   - `PaymentValidatorService`: Validates payment business rules (date, value, outstanding balance)
   - `CalculateLoanOutstandingBalanceUseCase`: Orchestrates outstanding balance calculation
   - `ValidatePaymentUseCase`: Orchestrates payment validation

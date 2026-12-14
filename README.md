@@ -29,7 +29,7 @@ Data is strictly isolated per user, and the API is authenticated with JWT.
 
 - **Outstanding balance computed at read time:** `(Principal + Compound interest + IOF) - Total paid`, so there is no stored value to drift out of sync.
 - **IOF:** a fixed 0.38% plus 0.0082% per day on the original amount, capped at 3% per year ([rules](IOF_CALCULATION_RULES.md)).
-- **Business rules:** a payment cannot exceed the outstanding balance, predate the loan or be in the future. Once a loan has payments, its critical fields (`amount`, `interest_rate`, `bank`, `owner`) become read-only.
+- **Business rules:** a payment cannot exceed the outstanding balance, predate the loan or be in the future. Once a loan has payments, its critical fields (`amount`, `interest_rate`, `bank`, `customer`, `owner`) become read-only.
 - **Layered architecture:** models, serializers and views on top of reusable **services** (interest, IOF, balance, aggregation, validation), orchestrated by **use cases**.
 - **Quality:** pytest with coverage enforced above 75%, ruff for linting and formatting, and a GitHub Actions pipeline running both on every pull request.
 
@@ -41,7 +41,7 @@ Data is strictly isolated per user, and the API is authenticated with JWT.
 | Auth | `djangorestframework-simplejwt` (JWT) |
 | API docs | `drf-spectacular` (OpenAPI, Swagger UI, ReDoc) |
 | Filtering | `django-filter`, DRF search and ordering |
-| Database | SQLite (a PostgreSQL configuration is prepared in settings and Docker Compose, currently disabled) |
+| Database | PostgreSQL (Docker Compose, or set `POSTGRES_HOST`); SQLite when `POSTGRES_HOST` is unset |
 | Quality | pytest, pytest-django, factory-boy, freezegun, ruff |
 | Delivery | Docker, Docker Compose, GitHub Actions |
 
@@ -64,7 +64,7 @@ make run
 python manage.py createsuperuser
 ```
 
-With Docker: `make up`. See [infrastructure/README.md](infrastructure/README.md).
+With Docker (Django + PostgreSQL): `make up`. See [infrastructure/README.md](infrastructure/README.md).
 
 ## API
 
@@ -87,7 +87,7 @@ curl -X POST http://localhost:8000/api/v1/auth/token/ \
 curl -X POST http://localhost:8000/api/v1/loans/ \
   -H "Authorization: Bearer {token}" \
   -H "Content-Type: application/json" \
-  -d '{"bank": "Example Bank", "amount": 10000.00, "interest_rate": 2.5}'
+  -d '{"bank": "Example Bank", "customer": "Jane Doe", "amount": 10000.00, "interest_rate": 2.5}'
 
 # View it, with outstanding balance and IOF
 curl http://localhost:8000/api/v1/loans/{uuid}/ -H "Authorization: Bearer {token}"

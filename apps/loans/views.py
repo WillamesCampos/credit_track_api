@@ -12,7 +12,8 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
         summary="List loans",
         description=(
             "Returns a paginated list of the authenticated user's loans. "
-            "Supports filters by date, amount, interest rate and bank. "
+            "Supports filters by date, amount, interest rate, bank and "
+            "customer. "
             "Filter examples: "
             "`?request_date__gte=2024-01-01&amount__gte=1000&bank=Bank`"
         ),
@@ -27,6 +28,7 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
         - `amount`: nominal loan amount (must be > 0)
         - `interest_rate`: monthly interest rate (must be >= 0.1%)
         - `bank`: bank information (text)
+        - `customer`: customer information (text)
 
         **Automatic fields:**
         - `uuid`: unique identifier, generated automatically
@@ -52,8 +54,8 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
         Updates every field of a loan.
 
         **Restrictions:**
-        - Critical fields (`amount`, `interest_rate`, `bank`, `owner`)
-          are locked once the loan has payments.
+        - Critical fields (`amount`, `interest_rate`, `bank`, `customer`,
+          `owner`) are locked once the loan has payments.
         """,
     ),
     partial_update=extend_schema(
@@ -63,8 +65,8 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
         Updates specific fields of a loan.
 
         **Restrictions:**
-        - Critical fields (`amount`, `interest_rate`, `bank`, `owner`)
-          are locked once the loan has payments.
+        - Critical fields (`amount`, `interest_rate`, `bank`, `customer`,
+          `owner`) are locked once the loan has payments.
         """,
     ),
     destroy=extend_schema(
@@ -77,7 +79,7 @@ from apps.loans.serializers import LoanListSerializer, LoanSerializer
 )
 class LoanViewSet(viewsets.ModelViewSet):
     filterset_class = LoanFilter
-    search_fields = ["bank", "uuid"]
+    search_fields = ["bank", "customer", "uuid"]
     ordering_fields = [
         "request_date",
         "amount",
