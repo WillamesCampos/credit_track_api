@@ -304,7 +304,7 @@ class TestPaymentFilters(BaseTestCase):
         # Assert
         assert response.status_code == 200
         assert len(response.data["results"]) >= 3
-        # Filtrar apenas os pagamentos criados neste teste
+        # Only keep the payments created in this test
         created_uuids = {
             str(payment1.uuid),
             str(payment2.uuid),
@@ -335,7 +335,7 @@ class TestPaymentFilters(BaseTestCase):
         # Assert
         assert response.status_code == 200
         assert len(response.data["results"]) >= 3
-        # Filtrar apenas os pagamentos criados neste teste
+        # Only keep the payments created in this test
         created_uuids = {
             str(payment1.uuid),
             str(payment2.uuid),

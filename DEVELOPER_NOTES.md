@@ -71,7 +71,7 @@ inconsistent:
 1. **`amount`:** breaks the outstanding balance, since payments were made against the original amount
 2. **`interest_rate`:** breaks the compound interest, since payments were validated against the original rate
 3. **`owner`:** breaks data isolation and could allow unauthorized access
-4. **`bank`:** informational, but consistency matters for auditing
+4. **`bank` and `customer`:** informational, but consistency matters for auditing
 
 **Implementation:**
 The serializer's `__init__` checks:

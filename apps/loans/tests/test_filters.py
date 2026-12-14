@@ -242,11 +242,43 @@ class TestLoanFilters(BaseTestCase):
         url = reverse("loan-list")
         self.authenticate_user(client, loan_owner)
 
-        loan1 = LoanFactory(owner=loan_owner, bank="Banco Teste")
-        LoanFactory(owner=loan_owner, bank="Outro Banco")
+        loan1 = LoanFactory(owner=loan_owner, bank="Test Bank")
+        LoanFactory(owner=loan_owner, bank="Other Bank")
 
         # Act
-        response = client.get(url, {"search": "Teste"})
+        response = client.get(url, {"search": "Test Bank"})
+
+        # Assert
+        assert response.status_code == 200
+        assert len(response.data["results"]) == 1
+        assert response.data["results"][0]["uuid"] == str(loan1.uuid)
+
+    def test_filter_by_customer(self, client, loan_owner):
+        # Arrange
+        url = reverse("loan-list")
+        self.authenticate_user(client, loan_owner)
+
+        loan1 = LoanFactory(owner=loan_owner, customer="Jane Doe")
+        LoanFactory(owner=loan_owner, customer="John Smith")
+
+        # Act
+        response = client.get(url, {"customer": "jane"})
+
+        # Assert
+        assert response.status_code == 200
+        assert len(response.data["results"]) == 1
+        assert response.data["results"][0]["uuid"] == str(loan1.uuid)
+
+    def test_search_matches_the_customer(self, client, loan_owner):
+        # Arrange
+        url = reverse("loan-list")
+        self.authenticate_user(client, loan_owner)
+
+        loan1 = LoanFactory(owner=loan_owner, customer="Jane Doe")
+        LoanFactory(owner=loan_owner, customer="John Smith")
+
+        # Act
+        response = client.get(url, {"search": "Jane"})
 
         # Assert
         assert response.status_code == 200

@@ -45,13 +45,20 @@ class LoanFilter(django_filters.FilterSet):
         field_name="bank", lookup_expr="icontains"
     )
 
+    # Customer filter (partial match)
+    customer = django_filters.CharFilter(
+        field_name="customer", lookup_expr="icontains"
+    )
+
     # General search
     search = django_filters.CharFilter(method="filter_search")
 
     def filter_search(self, queryset, name, value):
         """Search across several fields."""
         return queryset.filter(
-            models.Q(bank__icontains=value) | models.Q(uuid__icontains=value)
+            models.Q(bank__icontains=value)
+            | models.Q(customer__icontains=value)
+            | models.Q(uuid__icontains=value)
         )
 
     class Meta:
@@ -61,4 +68,5 @@ class LoanFilter(django_filters.FilterSet):
             "amount",
             "interest_rate",
             "bank",
+            "customer",
         ]

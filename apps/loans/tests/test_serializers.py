@@ -244,6 +244,7 @@ def test_loan_serializer_critical_fields_read_only_when_has_payments():
     assert serializer.fields["amount"].read_only is True
     assert serializer.fields["interest_rate"].read_only is True
     assert serializer.fields["bank"].read_only is True
+    assert serializer.fields["customer"].read_only is True
     assert serializer.fields["owner"].read_only is True
 
 
@@ -261,6 +262,7 @@ def test_loan_serializer_critical_fields_not_read_only_when_no_payments():
     assert serializer.fields["amount"].read_only is False
     assert serializer.fields["interest_rate"].read_only is False
     assert serializer.fields["bank"].read_only is False
+    assert serializer.fields["customer"].read_only is False
     assert serializer.fields["owner"].read_only is False
 
 

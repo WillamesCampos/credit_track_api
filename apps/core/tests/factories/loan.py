@@ -8,6 +8,7 @@ from credit_track.test_settings import FAKER_GENERATOR
 class LoanFactory(factory.django.DjangoModelFactory):
     owner = factory.SubFactory(UserFactory)
     bank = factory.LazyAttribute(lambda obj: FAKER_GENERATOR.company())
+    customer = factory.LazyAttribute(lambda obj: FAKER_GENERATOR.name())
     amount = factory.LazyAttribute(
         lambda obj: FAKER_GENERATOR.pydecimal(
             left_digits=6,

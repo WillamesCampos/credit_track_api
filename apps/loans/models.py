@@ -24,6 +24,11 @@ class Loan(BaseModel):
         help_text="The bank that lent the money",
         db_index=True,
     )
+    customer = models.CharField(
+        max_length=255,
+        verbose_name="Customer",
+        help_text="The customer who took the loan",
+    )
     amount = models.DecimalField(
         max_digits=10,
         decimal_places=2,
