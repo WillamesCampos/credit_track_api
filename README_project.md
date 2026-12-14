@@ -1,5 +1,5 @@
 <div align="center">
-  <img width="250" height="250" alt="Credit Track Logo" src="https://github.com/user-attachments/assets/235eeaf6-a4d0-4bc0-97a3-4e2cbcfe1380" />
+  <img width="800" alt="Credit Track — Loans, payments and balances through a REST API." src="./docs/assets/credit-track-banner.png" />
 </div>
 
 
