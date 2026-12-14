@@ -78,12 +78,12 @@ extend-exclude = [
 preview = true
 ignore = ['PT001', 'PT023', 'PLR0913', 'PLR6301', 'PLR0904', 'PLR2004']
 select = [
-    'I', # Isort - Checagem de ordenação de imports em ordem alfabética
-    'F', # Pyflakes - Procura por alguns erros em relação a boas práticas de código
-    'E', # Erros pycodestyle - Erros de estilo de código
-    'W', # Avisos pycodestyle - Avisos de coisas não recomendadas no estilo de código
-    'PL', # Pylint - Como o F, também procura por erros em relação a boas práticas de código
-    'PT' # flake8-pytest - Checagem de boas práticas do Pytest
+    'I', # isort - alphabetical import ordering
+    'F', # Pyflakes - common code errors
+    'E', # pycodestyle errors - code style errors
+    'W', # pycodestyle warnings - discouraged style
+    'PL', # Pylint - like F, looks for bad practices
+    'PT' # flake8-pytest-style - pytest best practices
 ]
 
 

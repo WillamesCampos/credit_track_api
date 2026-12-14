@@ -6,9 +6,9 @@ from apps.loans.models import Loan
 
 
 class IOFCalculatorService(BaseService):
-    """Service for calculating IOF (Imposto sobre Operações Financeiras)."""
+    """Service for calculating IOF, the Brazilian tax on credit operations."""
 
-    # IOF rates for pessoa física (individual)
+    # IOF rates for individuals
     FIXED_RATE = Decimal("0.0038")  # 0.38%
     DAILY_RATE = Decimal("0.000082")  # 0.0082% per day
     ANNUAL_LIMIT = Decimal("0.03")  # 3% per year (365 days)
@@ -35,7 +35,7 @@ class IOFCalculatorService(BaseService):
         self, loan: Loan, reference_date: date = None
     ) -> Decimal:
         """
-        Calculate daily IOF (Imposto sobre Operações Financeiras).
+        Calculate the daily IOF component.
         (0.0082% per day on original amount, capped at 3% per year).
 
         Args:

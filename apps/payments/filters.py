@@ -5,12 +5,12 @@ from apps.payments.models import Payment
 
 
 class PaymentFilter(django_filters.FilterSet):
-    """Filtros para o endpoint de pagamentos."""
+    """Filters for the payments endpoint."""
 
-    # Filtro por empréstimo
+    # Loan filter
     loan = django_filters.UUIDFilter(field_name="loan__uuid")
 
-    # Filtros de data
+    # Date filters
     payment_date = django_filters.DateFilter(field_name="payment_date")
     payment_date__gte = django_filters.DateFilter(
         field_name="payment_date", lookup_expr="gte"
@@ -25,7 +25,7 @@ class PaymentFilter(django_filters.FilterSet):
         field_name="payment_date", lookup_expr="month"
     )
 
-    # Filtros de valor
+    # Amount filters
     payment_value = django_filters.NumberFilter(field_name="payment_value")
     payment_value__gte = django_filters.NumberFilter(
         field_name="payment_value", lookup_expr="gte"
@@ -34,11 +34,11 @@ class PaymentFilter(django_filters.FilterSet):
         field_name="payment_value", lookup_expr="lte"
     )
 
-    # Filtro de busca geral
+    # General search
     search = django_filters.CharFilter(method="filter_search")
 
     def filter_search(self, queryset, name, value):
-        """Busca em múltiplos campos."""
+        """Search across several fields."""
         return queryset.filter(
             models.Q(uuid__icontains=value)
             | models.Q(loan__uuid__icontains=value)

@@ -1,60 +1,60 @@
-# Docker Setup
+# Docker setup
 
-Este diretório contém os arquivos de configuração Docker para a aplicação Credit Track.
+This folder holds the Docker configuration for the Credit Track application.
 
-## Arquivos
+## Files
 
-- **Dockerfile**: Imagem Docker da aplicação Django
-- **docker-compose.yaml**: Orquestração dos serviços (Django + PostgreSQL)
+- **Dockerfile:** the Django application image
+- **docker-compose.yaml:** service orchestration (Django + PostgreSQL)
 
-## Como usar
+## Usage
 
-### Pré-requisitos
+### Requirements
 
-- Docker e Docker Compose instalados
-- Arquivo `.env` configurado na raiz do projeto (copie de `.env_example`)
+- Docker and Docker Compose
+- A `.env` file at the project root (copy it from `.env_example`)
 
-### Comandos
+### Commands
 
-**Iniciar os containers:**
+**Start the containers:**
 ```bash
 cd infrastructure
 docker-compose up -d
 ```
 
-**Parar os containers:**
+**Stop the containers:**
 ```bash
 docker-compose down
 ```
 
-**Ver logs:**
+**Follow the logs:**
 ```bash
 docker-compose logs -f
 ```
 
-**Executar migrações:**
+**Run migrations:**
 ```bash
 docker-compose exec web python manage.py migrate
 ```
 
-**Criar superusuário:**
+**Create a superuser:**
 ```bash
 docker-compose exec web python manage.py createsuperuser
 ```
 
-**Acessar o shell do Django:**
+**Open the Django shell:**
 ```bash
 docker-compose exec web python manage.py shell
 ```
 
-## Serviços
+## Services
 
-- **web**: Aplicação Django (porta 8000)
-- **db**: PostgreSQL (porta 5432)
+- **web:** Django application (port 8000)
+- **db:** PostgreSQL (port 5432)
 
-## Variáveis de Ambiente
+## Environment variables
 
-Configure no arquivo `.env` na raiz do projeto:
+Set these in the `.env` file at the project root:
 
 ```env
 POSTGRES_DB=credit_track_db
@@ -64,3 +64,4 @@ POSTGRES_HOST=db
 POSTGRES_PORT=5432
 ```
 
+> Note: the PostgreSQL switch in `credit_track/settings.py` is currently commented out, so the application uses SQLite even inside Docker until it is re-enabled.

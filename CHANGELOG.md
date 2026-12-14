@@ -2,18 +2,27 @@
 
 ## [Unreleased]
 
+### Changed
+- `README.md` is now the project README (objective, highlights, tech stack, getting started, API, next steps) with a project banner; the former `README_project.md` was merged into it.
+- The original challenge brief moved to `docs/CHALLENGE.md`.
+- Documentation (`DEVELOPER_NOTES.md`, `IOF_CALCULATION_RULES.md`, `infrastructure/README.md`), OpenAPI descriptions, admin labels, filter docstrings and comments are in English.
+- Test data is generated with the `en_US` Faker locale.
+
+### Fixed
+- The loan `create` API docs no longer list a `customer` field, which the `Loan` model does not have.
+
 ## [0.6.3] - API Filters
 
 ### Added
-- **django-filter**: Adicionado pacote `django-filter` para filtros avançados nos endpoints
-- **LoanFilter**: Filtros para endpoint de empréstimos (data, valor, taxa de juros, banco, busca)
-- **PaymentFilter**: Filtros para endpoint de pagamentos (empréstimo, data, valor, busca)
-- **SearchFilter e OrderingFilter**: Busca e ordenação configuradas nos ViewSets
+- **django-filter**: added the `django-filter` package for advanced endpoint filters
+- **LoanFilter**: filters for the loans endpoint (date, amount, interest rate, bank, search)
+- **PaymentFilter**: filters for the payments endpoint (loan, date, amount, search)
+- **SearchFilter and OrderingFilter**: search and ordering configured on the ViewSets
 
 ### Changed
-- **LoanViewSet**: Adicionados `filterset_class`, `search_fields`, `ordering_fields` e `ordering`
-- **PaymentViewSet**: Adicionados `filterset_class`, `search_fields`, `ordering_fields` e `ordering`
-- **REST_FRAMEWORK settings**: Configurado `DEFAULT_FILTER_BACKENDS` com DjangoFilterBackend, SearchFilter e OrderingFilter
+- **LoanViewSet**: added `filterset_class`, `search_fields`, `ordering_fields` and `ordering`
+- **PaymentViewSet**: added `filterset_class`, `search_fields`, `ordering_fields` and `ordering`
+- **REST_FRAMEWORK settings**: `DEFAULT_FILTER_BACKENDS` set to DjangoFilterBackend, SearchFilter and OrderingFilter
 
 ## [0.6.2] - Django Admin Interface
 
@@ -40,18 +49,18 @@
 ## [0.6.0] - Docker & PostgreSQL Configuration
 
 ### Added
-- **Dockerfile**: Containerização da aplicação Django
-- **docker-compose.yaml**: Orquestração com PostgreSQL e Django
-- **Database configuration**: Suporte a PostgreSQL via variáveis de ambiente
-- **Environment variables**: Configuração de banco de dados no `.env_example`
-- **psycopg2-binary**: Driver PostgreSQL adicionado às dependências
-- **.dockerignore**: Arquivos ignorados no build do Docker
+- **Dockerfile**: containerized Django application
+- **docker-compose.yaml**: orchestration with PostgreSQL and Django
+- **Database configuration**: PostgreSQL support through environment variables
+- **Environment variables**: database settings in `.env_example`
+- **psycopg2-binary**: PostgreSQL driver added to the dependencies
+- **.dockerignore**: files excluded from the Docker build
 
 ### Changed
-- `settings.py`: DATABASES agora usa PostgreSQL quando `POSTGRES_HOST` está definido, fallback para SQLite
-- `.env_example`: Adicionadas variáveis de ambiente do PostgreSQL (POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST, POSTGRES_PORT)
+- `settings.py`: DATABASES uses PostgreSQL when `POSTGRES_HOST` is set, falling back to SQLite
+- `.env_example`: added the PostgreSQL environment variables (POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_HOST, POSTGRES_PORT)
 
-## [0.5.0] - Step 4 - IOF (Imposto sobre Operações Financeiras) Implementation
+## [0.5.0] - Step 4 - IOF (tax on credit operations) Implementation
 
 ### Added
 - **IOFCalculatorService**: Calculates IOF (fixed rate 0.38% + daily rate 0.0082% per day, capped at 3% per year)
